@@ -67,7 +67,8 @@ header.top p{margin:4px 0 0;color:var(--muted)}
 .why{margin:0;color:var(--muted);font-size:14px}
 .cta{background:var(--work);color:#1a0d06;border:0;border-radius:12px;padding:16px 20px;font-size:19px;font-weight:900;cursor:pointer;letter-spacing:.05em}
 .cta:hover{filter:brightness(1.08)}
-.ghost{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer}
+.backup{margin-top:16px}.backup h2{margin:0 0 6px}
+.ghost{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;color:var(--fg);font:inherit;font-weight:700}
 .note{font-size:13px;color:var(--muted);margin:0}
 
 /* 成就卡 */
@@ -283,6 +284,17 @@ details.research ul{margin:6px 0 0;padding-left:20px}
       <p class="note">身體質量指數依衛福部成人標準分級。熱量依各動作的代謝當量與體重估算，僅供參考。有心血管疾病、關節傷病或懷孕者，請先詢問醫師。</p>
     </section>
   </div>
+
+  <section class="card backup" aria-labelledby="h-backup">
+    <h2 id="h-backup">備份與還原</h2>
+    <p class="note">紀錄只存在這個瀏覽器裡。換手機、換瀏覽器或清除瀏覽器資料前，先按「備份紀錄」下載一個備份檔；之後在新的地方按「還原紀錄」選那個檔案，紀錄就會回來。備份檔不會上傳到任何地方。</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <button class="ghost" id="btn-backup" type="button">備份紀錄</button>
+      <button class="ghost" id="btn-restore" type="button">還原紀錄</button>
+      <input type="file" id="restore-file" hidden>
+    </div>
+    <p class="note" id="backup-msg" role="status" aria-live="polite"></p>
+  </section>
 </div>
 
 <div class="wrap" id="plan" hidden>

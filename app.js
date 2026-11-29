@@ -36,6 +36,32 @@ const Store = {
     this.saving = this.saving.then(() => this.ref.set(body)).catch(() => {});
   }
 };
+/* 備份與還原：把紀錄下載成檔案，換裝置或清資料後再匯入 */
+function backupData() {
+  const D = Store.data, body = JSON.stringify({ app: '居家燃脂週計畫', exportedAt: new Date().toISOString(), data: D }, null, 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = `居家燃脂備份_${ymd(new Date())}.json`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  $('backup-msg').textContent = `已下載備份檔（${D.sessions.filter(s => s.complete).length} 次完成紀錄、${D.xp} 經驗值），請收好這個檔案。`;
+}
+function restoreData(file) {
+  const msg = $('backup-msg'), rd = new FileReader();
+  rd.onload = () => {
+    let v; try { v = JSON.parse(rd.result); v = v && v.data ? v.data : v; } catch (e) { v = null; }
+    if (!v || !v.ver || !Array.isArray(v.sessions) || !v.settings) { msg.textContent = '這不是這個網站的備份檔，請重新選擇。'; return; }
+    const n = v.sessions.filter(s => s.complete).length;
+    if (!confirm(`要用這個備份檔取代目前的紀錄嗎？\n備份裡有 ${n} 次完成紀錄、${v.xp || 0} 經驗值。\n目前的紀錄會被覆蓋。`)) { msg.textContent = '已取消，紀錄沒有變動。'; return; }
+    Store.data = Object.assign(DEF(), v); Store.save();
+    for (const k in monthCache) delete monthCache[k];
+    renderProgress(); renderSetup();
+    msg.textContent = `還原完成：${n} 次完成紀錄、${Store.data.xp} 經驗值。`;
+  };
+  rd.onerror = () => { msg.textContent = '讀取檔案失敗，請再試一次。'; };
+  rd.readAsText(file);
+}
+$('btn-backup').onclick = backupData;
+$('btn-restore').onclick = () => { $('restore-file').value = ''; $('restore-file').click(); };
+$('restore-file').onchange = e => { const f = e.target.files[0]; if (f) restoreData(f); };
 let settingsTimer = null;
 function saveSettingsSoon() { Store.saveLocal(); clearTimeout(settingsTimer); settingsTimer = setTimeout(() => Store.save(), 1500); }
 
