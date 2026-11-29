@@ -546,7 +546,7 @@ function enterPhase(first) {
   else if (seg.ph === 'rest') say('休息，下一個，' + ex.name, ['rest', 'next', 'ex_' + ex.id]);
   else if (seg.ph === 'rrest') say(`第 ${seg.round - 1} 輪完成，休息 ${seg.dur} 秒`, ['roundDone', 'rest']);
   else if (isWork) {
-    if (seg.sec === 'main') { const lastAll = seg.round === P.rounds && seg.idx === P.main.length - 1; say(lastAll ? '最後一組，衝刺' : '開始', [lastAll ? 'lastSet' : 'go']); }
+    if (seg.sec === 'main') { const lastAll = seg.round === P.rounds && seg.idx === P.main.length - 1; say(lastAll ? '最後一組，加油' : '開始', [lastAll ? 'lastSet' : 'go']); }
     else say(ex.name, ['ex_' + ex.id]);
   }
   markStrip();
