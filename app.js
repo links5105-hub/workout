@@ -51,7 +51,7 @@ function restoreData(file) {
     if (!v || !v.ver || !Array.isArray(v.sessions) || !v.settings) { msg.textContent = '這不是這個網站的備份檔，請重新選擇。'; return; }
     const n = v.sessions.filter(s => s.complete).length;
     if (!confirm(`要用這個備份檔取代目前的紀錄嗎？\n備份裡有 ${n} 次完成紀錄、${v.xp || 0} 經驗值。\n目前的紀錄會被覆蓋。`)) { msg.textContent = '已取消，紀錄沒有變動。'; return; }
-    Store.data = Object.assign(DEF(), v); Store.save();
+    Store.data = Object.assign(DEF(), v); syncBadges(Store.data); Store.save();
     for (const k in monthCache) delete monthCache[k];
     renderProgress(); renderSetup();
     msg.textContent = `還原完成：${n} 次完成紀錄、${Store.data.xp} 經驗值。`;
@@ -60,6 +60,8 @@ function restoreData(file) {
   rd.readAsText(file);
 }
 $('btn-backup').onclick = backupData;
+$('btn-allbadges').onclick = () => show('badges');
+$('btn-bback').onclick = () => show('home');
 $('btn-restore').onclick = () => { $('restore-file').value = ''; $('restore-file').click(); };
 $('restore-file').onchange = e => { const f = e.target.files[0]; if (f) restoreData(f); };
 let settingsTimer = null;
@@ -91,14 +93,14 @@ function baseLevel() {
 }
 function progress() {
   const D = Store.data, base = baseLevel().lv, done = D.sessions.slice(D.progFrom || 0).filter(s => s.complete && s.day);
-  let stage = 0, lvB = 0, ups = 0; const blocks = Math.floor(done.length / 6);
+  let stage = 0, lvB = 0, ups = 0, passes = 0; const blocks = Math.floor(done.length / 6);
   for (let b = 0; b < blocks; b++) {
     const blk = done.slice(b * 6, b * 6 + 6), ok = blk.every(sessOk), tired = blk.filter(x => x.feel === -1).length;
-    if (ok && tired <= 1) { if (stage >= STAGE_MAX && base + lvB < 2) { lvB++; stage = 0; ups++; } else stage = Math.min(base + lvB >= 2 ? 4 : STAGE_MAX, stage + 1); }
+    if (ok && tired <= 1) { passes++; if (stage >= STAGE_MAX && base + lvB < 2) { lvB++; stage = 0; ups++; } else stage = Math.min(base + lvB >= 2 ? 4 : STAGE_MAX, stage + 1); }
     else if (tired >= 3) { if (stage > 0) stage--; else if (base + lvB > 0) { lvB--; stage = 2; } }
   }
   const cur = done.slice(blocks * 6);
-  return { stage, lvB, ups, base, factor: 1 + .05 * stage, cur: { n: cur.length, ok: cur.filter(sessOk).length, tired: cur.filter(x => x.feel === -1).length } };
+  return { stage, lvB, ups, base, passes, factor: 1 + .05 * stage, cur: { n: cur.length, ok: cur.filter(sessOk).length, tired: cur.filter(x => x.feel === -1).length } };
 }
 function progOf() { const g = progress(); return { stage: g.stage, factor: g.factor }; }
 
@@ -286,19 +288,63 @@ function rankOf(xp) {
   const cur = RANKS[i], nxt = RANKS[i + 1];
   return { i, name: cur[1], from: cur[0], to: nxt ? nxt[0] : null, next: nxt ? nxt[1] : null };
 }
-const BADGES = [
-  ['first', '起跑線', '完成第一次訓練', 'M12 3l2.4 5 5.6.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.6-.8z'],
-  ['full', '全勤', '一次訓練沒有跳過任何一組', 'M5 12.5l4.2 4.2L19 7'],
-  ['warm', '暖身好習慣', '熱身和收操都完整做完', 'M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 2 1.3 3 2.5 3.5C11 9 11 6 12 3z'],
-  ['kcal100', '小火苗', '累計消耗 100 大卡', 'M12 4c2 3 4 5 4 8a4 4 0 0 1-8 0c0-1.5.7-2.6 1.5-3.4.3 1.4 1 2.2 1.9 2.6C11 9 11 6.5 12 4z'],
-  ['kcal500', '大火爐', '累計消耗 500 大卡', 'M12 2c3.5 4.5 6 7.5 6 11.5a6 6 0 0 1-12 0c0-2.5 1.2-4.3 2.4-5.4.4 2.3 1.5 3.4 2.8 4C10.8 9 10.6 5.5 12 2z'],
-  ['min60', '一小時俱樂部', '累計運動 60 分鐘', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3v5l3.5 2'],
-  ['streak3', '三天不間斷', '連續 3 天都有運動', 'M4 17l5-5 3.5 3.5L20 8M15 8h5v5'],
-  ['early', '早起鳥', '早上 8 點前完成訓練', 'M4 16h16M7 16a5 5 0 0 1 10 0M12 5v3M5.5 9.5l2 1.5M18.5 9.5l-2 1.5'],
-  ['levelup', '升級了', '第一次把強度往上調', 'M12 19V6M6 12l6-6 6 6'],
-  ['week', '完美一週', '同一週完成 6 天訓練', 'M5 5h14v14H5zM5 9h14M9 13h2M13 13h2M9 16h2'],
-  ['all6', '六天全制霸', '第 1 到第 6 天都完成過', 'M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z']
-];
+/* ================= 徽章（共 330 個）=================
+   里程碑 93 個＋每個動作三階（初見 1 次、熟練 10 次、大師 30 次）× 79 個動作 = 237 個 */
+const ICON = {
+  star: 'M12 3l2.4 5 5.6.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.6-.8z',
+  check: 'M5 12.5l4.2 4.2L19 7',
+  sun: 'M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 2 1.3 3 2.5 3.5C11 9 11 6 12 3z',
+  fire: 'M12 2c3.5 4.5 6 7.5 6 11.5a6 6 0 0 1-12 0c0-2.5 1.2-4.3 2.4-5.4.4 2.3 1.5 3.4 2.8 4C10.8 9 10.6 5.5 12 2z',
+  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3v5l3.5 2',
+  trend: 'M4 17l5-5 3.5 3.5L20 8M15 8h5v5',
+  dawn: 'M4 16h16M7 16a5 5 0 0 1 10 0M12 5v3M5.5 9.5l2 1.5M18.5 9.5l-2 1.5',
+  moon: 'M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z',
+  up: 'M12 19V6M6 12l6-6 6 6',
+  cal: 'M5 5h14v14H5zM5 9h14M9 13h2M13 13h2M9 16h2',
+  shield: 'M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z',
+  crown: 'M4 17h16M5 17l-1-9 5 4 3-6 3 6 5-4-1 9',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  leg: 'M10 3v7l-3 9h4l2-6 2 6h3l-3-9V3',
+  core: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  arm: 'M4 10h3v4H4zM17 10h3v4h-3zM7 12h10M8 8v8M16 8v8',
+  back: 'M12 3v18M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
+  wave: 'M3 12c3-4 6 4 9 0s6 4 9 0',
+  target: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'
+};
+const DOW_NAME = ['日', '一', '二', '三', '四', '五', '六'];
+const EX_IDS = () => Object.keys(EX).filter(k => !['twist', 'twistup', 'skater', 'skaterstep'].includes(k));
+const exIcon = id => STRETCH[id] ? 'wave' : CAT.cardio.includes(id) || CAT.lowcardio.includes(id) ? 'heart'
+  : CAT.quad.includes(id) || CAT.post.includes(id) || CAT.hip.includes(id) ? 'leg' : CAT.push.includes(id) ? 'arm' : CAT.back.includes(id) ? 'back' : CAT.core.includes(id) ? 'core' : 'sun';
+let BADGES = null;
+function buildBadges() {
+  const L = [], add = (id, grp, name, desc, icon, tier, need, val) => L.push({ id, grp, name, desc, icon, tier, need, val });
+  const tierOf = (i, n) => n === 1 ? 2 : i < n / 3 ? 0 : i < n * 2 / 3 ? 1 : 2;
+  const fam = (grp, icon, list, val) => list.forEach(([id, need, name, desc], i) => add(id, grp, name, desc, icon, tierOf(i, list.length), need, val));
+  fam('次數', 'star', [['first', 1, '起跑線', '完成第 1 次訓練'], ['sess3', 3, '漸入佳境', '完成 3 次訓練'], ['sess5', 5, '五次好習慣', '完成 5 次訓練'], ['sess10', 10, '十全十美', '完成 10 次訓練'],
+    ['sess20', 20, '二十次達陣', '完成 20 次訓練'], ['sess30', 30, '三十而立', '完成 30 次訓練'], ['sess50', 50, '半百勇者', '完成 50 次訓練'], ['sess75', 75, '七十五關', '完成 75 次訓練'],
+    ['sess100', 100, '百場傳奇', '完成 100 次訓練'], ['sess150', 150, '一百五十戰', '完成 150 次訓練'], ['sess200', 200, '兩百里程碑', '完成 200 次訓練']], S => S.sess);
+  fam('時間', 'clock', [30, 60, 120, 300, 600, 1000, 1500, 2000, 3000, 5000].map(n => [n === 60 ? 'min60' : 'min' + n, n,
+    n === 60 ? '一小時俱樂部' : n % 60 === 0 ? `${n / 60} 小時` : `${n} 分鐘`, `累計運動 ${n} 分鐘`]), S => S.min);
+  fam('熱量', 'fire', [[100, '小火苗'], [300, '營火'], [500, '大火爐'], [1000, '千卡燃燒'], [2000, '兩千大卡'], [3000, '三千大卡'], [5000, '五千大卡'], [7500, '七千五大卡'], [10000, '萬卡傳說']]
+    .map(([n, nm]) => [n === 100 ? 'kcal100' : n === 500 ? 'kcal500' : 'kcal' + n, n, nm, `累計消耗 ${n} 大卡`]), S => S.kcal);
+  fam('連續', 'trend', [2, 3, 5, 7, 10, 14, 21, 30, 60].map(n => [n === 3 ? 'streak3' : 'streak' + n, n, n === 3 ? '三天不間斷' : `連續 ${n} 天`, `最長連續 ${n} 天都有運動`]), S => S.bestStreak);
+  fam('連續', 'cal', [1, 2, 4, 8, 12, 26].map(n => [n === 1 ? 'week' : 'week' + n, n, n === 1 ? '完美一週' : `完美一週 ×${n}`, `同一週完成 6 天訓練，累計 ${n} 週`]), S => S.pw);
+  add('all6', '課表', '六天全制霸', '第 1 到第 6 天都完成過', 'shield', 2, 6, S => S.day.slice(1).filter(x => x > 0).length);
+  for (let d = 1; d <= 6; d++) fam('課表', 'shield', [1, 10, 30].map(n => [`day${d}_${n}`, n, `${DAYS[d].name}${n === 1 ? '' : ' ×' + n}`, `完成第 ${d} 天「${DAYS[d].name}」${n} 次`]), S => S.day[d]);
+  fam('等級', 'crown', RANKS.slice(1).map(([x, nm], i) => ['rank' + (i + 1), x, nm, `經驗值達到 ${x}，升到「${nm}」`]), S => S.xp);
+  add('lv1', '等級', '中等程度', '程度升到「中等」', 'up', 1, 1, S => S.maxLv);
+  add('lv2', '等級', '進階程度', '程度升到「進階」', 'up', 2, 2, S => S.maxLv);
+  fam('等級', 'up', [1, 4, 8, 12].map(n => [n === 1 ? 'levelup' : 'pass' + n, n, n === 1 ? '升級了' : `達標 ${n} 週`, `一週達到加強標準 ${n} 次`]), S => S.passes);
+  fam('時段', 'dawn', [1, 10, 30].map(n => [n === 1 ? 'early' : 'early' + n, n, n === 1 ? '早起鳥' : `早起鳥 ×${n}`, `早上 8 點前完成訓練 ${n} 次`]), S => S.early);
+  fam('時段', 'moon', [1, 10, 30].map(n => ['night' + n, n, n === 1 ? '夜貓子' : `夜貓子 ×${n}`, `晚上 9 點後完成訓練 ${n} 次`]), S => S.night);
+  for (let w = 0; w < 7; w++) add('dow' + w, '時段', `星期${DOW_NAME[w]}勇士`, `在星期${DOW_NAME[w]}完成過訓練`, 'cal', 1, 1, S => S.dow[w]);
+  fam('完整度', 'check', [1, 10, 30].map(n => [n === 1 ? 'full' : 'full' + n, n, n === 1 ? '全勤' : `全勤 ×${n}`, `訓練中沒有跳過任何一組，累計 ${n} 次`]), S => S.full);
+  fam('完整度', 'sun', [1, 10, 30].map(n => [n === 1 ? 'warm' : 'warm' + n, n, n === 1 ? '暖身好習慣' : `暖身好習慣 ×${n}`, `熱身和收操都完整做完，累計 ${n} 次`]), S => S.wc);
+  for (const id of EX_IDS()) [[1, '初見', 0], [10, '熟練', 1], [30, '大師', 2]].forEach(([n, t, tier]) =>
+    add(`ex_${id}_${n}`, '動作', `${EX[id].name}・${t}`, n === 1 ? `第一次完成「${EX[id].name}」` : `完成「${EX[id].name}」${n} 次`, exIcon(id), tier, n, S => S.ex[id] || 0));
+  if (L.length !== 330) console.warn('徽章數量', L.length);
+  return L;
+}
 function streakOf(sessions) {
   const days = new Set(sessions.filter(s => s.complete).map(s => s.date));
   let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
@@ -310,19 +356,60 @@ function weekDays(sessions) {
   const days = new Set(sessions.filter(s => s.complete).map(s => s.date));
   return [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return { d: ymd(d), done: days.has(ymd(d)), today: ymd(d) === ymd(now) }; });
 }
-function checkBadges(D, sess) {
-  const got = [], has = k => D.badges[k], give = k => { if (!has(k)) { D.badges[k] = sess.date; got.push(k); } };
-  if (sess.complete) give('first');
-  if (sess.complete && sess.skips === 0) give('full');
-  if (sess.warmFull && sess.coolFull) give('warm');
-  if (D.totals.kcal >= 100) give('kcal100');
-  if (D.totals.kcal >= 500) give('kcal500');
-  if (D.totals.sec >= 3600) give('min60');
-  if (streakOf(D.sessions) >= 3) give('streak3');
-  if (sess.complete && new Date(sess.at).getHours() < 8) give('early');
-  if (weekDays(D.sessions).filter(x => x.done).length >= 6) give('week');
-  if ([1, 2, 3, 4, 5, 6].every(n => D.sessions.some(x => x.complete && x.day === n))) give('all6');
+function longestStreak(dates) {
+  const ds = [...new Set(dates)].sort(); let best = 0, cur = 0, prev = null;
+  for (const d of ds) { const t = new Date(d + 'T00:00:00'); cur = prev && (t - prev) / 864e5 === 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = t; }
+  return best;
+}
+const weekKey = d => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return ymd(t); };
+/* 統計：存在 D.stat，紀錄只保留最近 400 筆也不會影響徽章；舊資料第一次開啟時從紀錄補算 */
+function ensureStat(D) {
+  if (D.stat) return D.stat;
+  const st = D.stat = { sess: 0, full: 0, wc: 0, early: 0, night: 0, dow: [0, 0, 0, 0, 0, 0, 0], day: [0, 0, 0, 0, 0, 0, 0], ex: {}, bestStreak: 0, pwk: [], maxLv: 0 };
+  D.sessions.forEach(s => addSessStat(D, s, null));
+  return st;
+}
+function addSessStat(D, s, exDone) {
+  const st = D.stat; if (!s.complete) { (exDone || []).forEach(id => st.ex[id] = (st.ex[id] || 0) + 1); return; }
+  st.sess++; if (s.skips === 0) st.full++; if (s.warmFull && s.coolFull) st.wc++;
+  const h = new Date(s.at).getHours(); if (h < 8) st.early++; if (h >= 21) st.night++;
+  st.dow[new Date(s.date + 'T00:00:00').getDay()]++; if (s.day) st.day[s.day]++;
+  (exDone || []).forEach(id => st.ex[id] = (st.ex[id] || 0) + 1);
+  const dates = D.sessions.filter(x => x.complete).map(x => x.date); st.bestStreak = Math.max(st.bestStreak, longestStreak(dates));
+  const wk = weekKey(s.date), n = new Set(dates.filter(d => weekKey(d) === wk)).size; if (n >= 6 && !st.pwk.includes(wk)) st.pwk.push(wk);
+}
+function statsOf(D) {
+  const st = ensureStat(D), g = progress(); st.maxLv = Math.max(st.maxLv || 0, levelOf().lv);
+  return Object.assign({}, st, { min: Math.floor(D.totals.sec / 60), kcal: D.totals.kcal, xp: D.xp, pw: st.pwk.length, passes: g.passes });
+}
+/* 檢查所有徽章，新拿到的記上日期並回傳 */
+function syncBadges(D) {
+  if (!BADGES) BADGES = buildBadges();
+  const S = statsOf(D), got = [], today = ymd(new Date());
+  for (const b of BADGES) if (!D.badges[b.id] && b.val(S) >= b.need) { D.badges[b.id] = today; got.push(b.id); }
   return got;
+}
+function checkBadges(D, sess, exDone) { ensureStat(D); addSessStat(D, sess, exDone); return syncBadges(D); }
+const TIER_NAME = ['銅', '銀', '金'];
+function badgeHtml(b, D, pop, S) {
+  const on = !!D.badges[b.id], v = S ? Math.min(b.need, b.val(S)) : 0;
+  const sub = on ? D.badges[b.id] : `${b.desc}${S && b.need > 1 ? `（${Math.floor(v)} / ${b.need}）` : ''}`;
+  return `<li class="badge t${b.tier}${on ? ' on' : ''}${pop ? ' pop' : ''}" title="${esc(b.desc)}">${badgeSvg(ICON[b.icon])}<b>${esc(b.name)}</b><span>${esc(sub)}</span>`
+    + (!on && S && b.need > 1 && v > 0 ? `<i class="bp"><i style="width:${v / b.need * 100}%"></i></i>` : '') + '</li>';
+}
+let bFilter = '全部';
+function renderBadges() {
+  const D = Store.data; if (syncBadges(D).length) Store.save();
+  const S = statsOf(D), groups = ['全部', '已獲得', '次數', '時間', '熱量', '連續', '課表', '等級', '時段', '完整度', '動作'];
+  const n = BADGES.filter(b => D.badges[b.id]).length;
+  $('b-count').textContent = `已獲得 ${n} / ${BADGES.length} 個`;
+  $('b-bar').style.width = (n / BADGES.length * 100) + '%';
+  $('b-tabs').innerHTML = groups.map(g => { const list = g === '全部' ? BADGES : g === '已獲得' ? BADGES.filter(b => D.badges[b.id]) : BADGES.filter(b => b.grp === g);
+    const got = list.filter(b => D.badges[b.id]).length;
+    return `<button type="button" data-g="${g}" aria-pressed="${g === bFilter}">${g}<small>${g === '已獲得' ? got : got + '/' + list.length}</small></button>`; }).join('');
+  document.querySelectorAll('#b-tabs button').forEach(b => b.onclick = () => { bFilter = b.dataset.g; renderBadges(); });
+  const list = bFilter === '全部' ? BADGES : bFilter === '已獲得' ? BADGES.filter(b => D.badges[b.id]) : BADGES.filter(b => b.grp === bFilter);
+  $('b-list').innerHTML = list.length ? list.map(b => badgeHtml(b, D, false, S)).join('') : '<li class="note">還沒有獲得徽章，完成第一次訓練就會拿到「起跑線」。</li>';
 }
 const badgeSvg = (p, cls) => `<svg viewBox="0 0 24 24" class="${cls || ''}" aria-hidden="true"><path d="${p}"/></svg>`;
 
@@ -339,8 +426,11 @@ function renderProgress() {
   const wk = weekDays(D.sessions), nm = ['一', '二', '三', '四', '五', '六', '日'];
   $('pg-week').innerHTML = wk.map((x, i) => `<span class="wd${x.done ? ' done' : ''}${x.today ? ' today' : ''}" title="${x.d}">${nm[i]}</span>`).join('');
   $('pg-weekn').textContent = `本週 ${wk.filter(x => x.done).length} / 6 天`;
-  $('pg-badges').innerHTML = BADGES.map(([k, n, d, p]) => `<li class="badge${D.badges[k] ? ' on' : ''}" title="${esc(d)}">${badgeSvg(p)}<b>${esc(n)}</b><span>${D.badges[k] ? esc(D.badges[k]) : esc(d)}</span></li>`).join('');
-  $('pg-bcount').textContent = `${Object.keys(D.badges).length} / ${BADGES.length}`;
+  if (syncBadges(D).length) Store.save();
+  const S = statsOf(D), owned = BADGES.filter(b => D.badges[b.id]).sort((a, b) => (D.badges[b.id] > D.badges[a.id] ? 1 : -1));
+  const next = BADGES.filter(b => !D.badges[b.id]).map(b => [b, Math.min(1, b.val(S) / b.need)]).sort((a, b) => b[1] - a[1]).slice(0, 10 - Math.min(owned.length, 5)).map(x => x[0]);
+  $('pg-badges').innerHTML = owned.slice(0, 5).concat(next).slice(0, 10).map(b => badgeHtml(b, D, false, S)).join('');
+  $('pg-bcount').textContent = `${owned.length} / ${BADGES.length}`;
 }
 function renderSetup() {
   curDay = suggestDay();
@@ -396,10 +486,11 @@ function renderPlan() {
   document.querySelectorAll('#p-week .daybtn').forEach(b => b.onclick = () => { curDay = +b.dataset.day; weekView = 0; renderPlan(); window.scrollTo(0, 0); });
 }
 function show(view) {
-  for (const v of ['home', 'plan']) $(v).hidden = v !== view;
+  for (const v of ['home', 'plan', 'badges']) $(v).hidden = v !== view;
   window.scrollTo(0, 0);
   if (view === 'home') { renderProgress(); renderSetup(); }
   if (view === 'plan') renderPlan();
+  if (view === 'badges') renderBadges();
 }
 function onStoreLoaded() { if (!$('home').hidden) { renderProgress(); renderSetup(); } else if (!$('plan').hidden) renderPlan(); }
 
@@ -645,9 +736,9 @@ function finish(complete) {
   if (complete && skips === 0) xpParts.push(['全勤加碼', 30]);
   const gain = xpParts.reduce((a, x) => a + x[1], 0), oldXp = D.xp;
   D.xp += gain; D.totals.sec += sess.sec; D.totals.kcal += sess.kcal; D.totals.sets += sets;
-  const lvBefore = levelOf().lv; D.sessions.push(sess); if (D.sessions.length > 400) { D.progFrom = Math.max(0, (D.progFrom || 0) - (D.sessions.length - 400)); D.sessions = D.sessions.slice(-400); }
-  if (levelOf().lv > lvBefore && !D.badges.levelup) D.badges.levelup = ymd(new Date());
-  const newBadges = checkBadges(D, sess);
+  const exDone = [...new Set(tl.filter((s, i) => s.ph === 'work' && st[i] === 'done').map(s => s.item.ex.id))];
+  D.sessions.push(sess); if (D.sessions.length > 400) { D.progFrom = Math.max(0, (D.progFrom || 0) - (D.sessions.length - 400)); D.sessions = D.sessions.slice(-400); }
+  const newBadges = checkBadges(D, sess, exDone);
   Store.save();
   run.sess = sess;
   // 畫面
@@ -669,9 +760,10 @@ function finish(complete) {
   bar.style.transition = 'none'; bar.style.width = (R1.i === R0.i ? pct(oldXp) : 0) + '%'; void bar.offsetWidth;
   bar.style.transition = ''; setTimeout(() => bar.style.width = pct(D.xp) + '%', 250);
   $('d-xptext').textContent = R1.to ? `${D.xp} / ${R1.to} 經驗值，下一級「${R1.next}」` : `${D.xp} 經驗值`;
-  const nb = BADGES.filter(b => newBadges.includes(b[0]));
+  const nb = BADGES.filter(b => newBadges.includes(b.id));
   $('d-badges').hidden = !nb.length;
-  $('d-blist').innerHTML = nb.map(([k, n, d, p]) => `<li class="badge on pop">${badgeSvg(p)}<b>${esc(n)}</b><span>${esc(d)}</span></li>`).join('');
+  $('d-btitle').textContent = `獲得 ${nb.length} 個新徽章`;
+  $('d-blist').innerHTML = nb.slice(0, 12).map(b => badgeHtml(b, D, true)).join('') + (nb.length > 12 ? `<li class="badge more">還有 ${nb.length - 12} 個</li>` : '');
   $('d-feel').hidden = false; $('d-feelres').hidden = true;
   document.querySelectorAll('#d-feel button').forEach(b => b.setAttribute('aria-pressed', 'false'));
   if (complete) { chime(); confetti(); say('全部完成，你做得很好', ['done']); }
