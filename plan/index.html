@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>燃脂跟練｜4 週居家燃脂</title>
+<meta name="claude:search" content="四週漸進的居家徒手燃脂運動計畫，用拼湊式影片模組組成每天的訓練。頁面是一張深色的訓練月曆，每一天列出要播放的模組代號、輪數和分鐘數，可以勾選完成並展開播放順序。另附模組說明與入門、中等、進階三種強度的秒數設定。像健身房的訓練週表或課表。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1320">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="燃脂跟練">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 教練貼在牆上的訓練週表，簡潔有勁
+   IDEA: 健身房課表板——四列週次、七欄日子，每格是一串彩色模組牌
+   PICTURE: 課表本身佔滿第一屏，上方一條逐週上升的分鐘數階梯
+   COLOUR and TYPE: 延續影片的深藍底、橘紅主訓練、黃熱身、藍收操、青綠休息；Barlow Condensed 數字＋Noto Sans TC
+   LAYOUT: 標題列→階梯→課表格→點選後的播放清單→模組圖鑑→使用方式 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1320);--card:light-dark(#fff,#171f30);--card2:light-dark(#ece7dc,#1f2940);--line:light-dark(#ddd5c6,#2b3754);--ink:light-dark(#151a26,#eef1f7);--mu:light-dark(#5d6577,#93a0bb);
+--work:#ff6a3d;--warm:#f5a623;--cool:#5b8def;--rest:#1fb48e;--hi:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:0 0 14px}
+.lede{color:var(--mu);max-width:62ch;margin:0}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.01em}
+.ramp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:96px;margin:22px 0 8px}
+.ramp div{background:linear-gradient(180deg,var(--work),#ff6a3d99);border-radius:10px 10px 4px 4px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 10px;color:#fff}
+.ramp b{font-size:30px;line-height:1}.ramp span{font-size:13px;opacity:.9}
+.rampl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;font-size:14px;color:var(--mu)}
+.board{display:grid;gap:14px;margin-top:26px}
+.wk{display:grid;grid-template-columns:120px repeat(7,minmax(0,1fr));gap:8px;align-items:stretch}
+.wh{padding:10px 4px}.wh b{display:block;font-size:20px}.wh small{color:var(--mu);font-size:13px;display:block;line-height:1.35}
+.lv{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--card2);margin-top:4px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:132px;position:relative}
+.day:focus-visible{outline:3px solid var(--work);outline-offset:2px}.day.sel{border-color:var(--work);box-shadow:0 0 0 2px var(--work)}
+.day.done{background:color-mix(in srgb,var(--rest) 14%,var(--card))}
+.dn{font-size:13px;color:var(--mu)}.dt{font-weight:700;font-size:15px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:700 14px/1 "Barlow Condensed",sans-serif;padding:5px 7px;border-radius:7px;color:#fff;white-space:nowrap}
+.c-warm{background:var(--warm)}.c-main{background:var(--work)}.c-cool,.c-flow{background:var(--cool)}
+.c-hi{background:var(--hi)}
+.min{margin-top:auto;font-size:14px;color:var(--mu)}.min b{color:var(--ink);font-size:20px}
+.tick{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#fff}
+.day.done .tick{background:var(--rest);border-color:var(--rest)}
+.off{background:transparent;border-style:dashed;cursor:default;justify-content:center;align-items:center;color:var(--mu)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);margin-top:22px}
+.panel h3{margin:0 0 4px;font-size:24px}
+ol.seq{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px;counter-reset:s}
+ol.seq li{counter-increment:s;display:grid;grid-template-columns:34px 64px minmax(0,1fr);gap:10px;align-items:center;background:var(--card2);border-radius:12px;padding:8px 12px}
+ol.seq li::before{content:counter(s);font:700 20px "Barlow Condensed";color:var(--mu)}
+ol.seq code{font-size:13px;color:var(--mu);overflow-wrap:anywhere}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--work);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px}
+.mod .chip{font-size:24px;display:grid;place-items:center;height:52px;padding:0}
+.mod b{display:block}.mod small{color:var(--mu);display:block;line-height:1.45}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mu)}
+@media(max-width:900px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}.wh{grid-column:1/-1;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.day{min-height:0}.off{min-height:60px}}
+@media(max-width:600px){.ramp{height:120px}.ramp b{font-size:24px}ol.seq li{grid-template-columns:28px 56px minmax(0,1fr)}ol.seq li span:last-child{grid-column:3}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.ramp div{animation:up .7s ease-out both}@keyframes up{from{transform:scaleY(.2);transform-origin:bottom}}}
+.player{margin:16px 0;background:#000;border-radius:14px;overflow:hidden}.player video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.pbar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px;background:var(--card2)}.pbar .btn{min-height:40px}.pbar .btn:disabled{opacity:.4;cursor:default}
+ol.seq li{cursor:pointer}ol.seq li.on{outline:2px solid var(--work);border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:34px;line-height:1}.stat span{font-size:13px;color:var(--mu)}
+.wkbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:64px;margin-top:12px}.wkbar.empty{display:none}
+.wkbar div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mu);gap:4px}
+.wkbar i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--rest);min-height:3px}
+.wkbar .today{color:var(--ink);font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tool h3{margin:0 0 6px;font-size:18px}
+.tool input[type=time]{font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);min-height:44px}
+.sw{display:flex;align-items:center;gap:10px;margin:8px 0}
+.install{display:none;background:color-mix(in srgb,var(--work) 16%,var(--card));border:1px solid var(--work);border-radius:14px;padding:12px 16px;margin-top:18px}
+.install.show{display:block}
+.prog{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:0;background:var(--rest)}
+@media(max-width:600px){.stats{gap:6px}.stat{padding:10px 8px}.stat b{font-size:26px}.stat span{font-size:12px;line-height:1.3;display:block}.stat small{font-size:14px!important}}
+@media(display-mode:standalone){body{padding-top:env(safe-area-inset-top)}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>燃脂跟練</h1>
+<p class="lede">4 週居家燃脂計畫：每天 16 分鐘起步，第 4 週做到 25 分鐘進階。</p>
+<div class="install" id="install"></div>
+<div class="stats" id="stats"></div>
+<div class="wkbar" id="wkbar" aria-label="最近 7 天運動分鐘"></div>
+</div></header>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="panel" id="panel" aria-live="polite" style="margin-top:0"></div>
+<h2 style="margin-top:36px">4 週課表</h2>
+<div class="ramp" id="ramp" aria-label="每週平均訓練分鐘"></div>
+<div class="rampl" id="rampl"></div>
+<div class="board" id="board"></div>
+<div class="tools">
+ <div class="tool"><h3>每日運動提醒</h3>
+  <div class="sw"><label for="rtime">提醒時間</label><input type="time" id="rtime" value="19:30"></div>
+  <div class="row"><button class="btn" id="ics">加到手機行事曆（每天提醒）</button><button class="btn ghost" id="notif">開啟 App 通知</button></div>
+  <p class="note" id="rmsg">最穩定的方式是加到行事曆：每天時間到，手機會像鬧鐘一樣提醒你。App 通知只有在 App 開著或剛用過時才會跳出來。</p>
+ </div>
+ <div class="tool"><h3>離線播放</h3>
+  <p class="note" style="margin:0 0 8px">先把 33 段影片存進手機（約 130MB，建議連 Wi-Fi），之後沒有網路也能跟練。</p>
+  <div class="row"><button class="btn ghost" id="dl">下載全部影片</button><span class="note" id="dlmsg"></span></div>
+  <div class="prog"><i id="dlbar"></i></div>
+ </div>
+</div>
+
+</div></section>
+<section class="band"><div class="wrap">
+<h2>模組圖鑑</h2>
+<p class="lede" style="margin-bottom:16px">主訓練模組 A～I 各有入門、中等、進階三種影片；熱身、收操、恢復只有一種。紅色代號有跳躍動作。</p>
+<div class="mods" id="mods"></div>
+<h2 style="margin-top:36px">三種強度差在哪</h2>
+<div class="scroll"><table>
+<thead><tr><th>強度</th><th class="r">一般動作</th><th class="r">撐住型動作</th><th class="r">動作間休息</th><th>其他</th></tr></thead>
+<tbody>
+<tr><td>入門</td><td class="r">30 秒</td><td class="r">20 秒</td><td class="r">20～30 秒</td><td>伏地挺身、棒式改成跪姿</td></tr>
+<tr><td>中等</td><td class="r">40 秒</td><td class="r">30 秒</td><td class="r">15～20 秒</td><td>標準動作</td></tr>
+<tr><td>進階</td><td class="r">45 秒</td><td class="r">40 秒</td><td class="r">15 秒</td><td>標準動作</td></tr>
+</tbody></table></div>
+<h2 style="margin-top:36px">怎麼播放</h2>
+<p class="lede">直接在這一頁播：點上面任一天，按「▶ 開始跟練」，影片會一段接一段自動播完，最後自動幫你打勾。點順序清單裡的任一段可以直接跳過去。</p>
+<p class="note">身體質量指數 27 以上或膝蓋不適，主訓練優先選 G、H、B、D、E、F 等不跳的模組。有心血管疾病、關節傷病或懷孕者，請先詢問醫師。</p>
+</div></section>
+<script>{
+const D={"plan": {"weeks": {"1": {"theme": "適應週", "lv": "入門", "goal": "學會動作、找到節奏，不追求速度"}, "2": {"theme": "建立週", "lv": "入門", "goal": "每個模組多做一輪，加入跳躍心肺"}, "3": {"theme": "進步週", "lv": "中等", "goal": "升到中等強度：動作時間變長、休息變短"}, "4": {"theme": "挑戰週", "lv": "進階", "goal": "進階強度＋三個模組，衝刺最後一週"}}, "days": [{"week": 1, "day": 1, "name": "全身入門", "level": "入門", "items": [["W1", 1], ["G-入門", 2], ["B-入門", 2], ["K1", 1]], "seq": ["W1", "G-入門", "G-入門", "B-入門", "B-入門", "K1"], "minutes": 16.4}, {"week": 1, "day": 2, "name": "上半身＋核心", "level": "入門", "items": [["W2", 1], ["C-入門", 2], ["E-入門", 2], ["K2", 1]], "seq": ["W2", "C-入門", "C-入門", "E-入門", "E-入門", "K2"], "minutes": 15.9}, {"week": 1, "day": 3, "name": "主動恢復", "level": "入門", "items": [["R", 1]], "seq": ["R"], "minutes": 7.2}, {"week": 1, "day": 4, "name": "下半身＋臀", "level": "入門", "items": [["W1", 1], ["G-入門", 1], ["D-入門", 2], ["H-入門", 1], ["K1", 1]], "seq": ["W1", "G-入門", "D-入門", "D-入門", "H-入門", "K1"], "minutes": 16.4}, {"week": 1, "day": 5, "name": "背部＋核心", "level": "入門", "items": [["W2", 1], ["F-入門", 2], ["E-入門", 2], ["K3", 1]], "seq": ["W2", "F-入門", "F-入門", "E-入門", "E-入門", "K3"], "minutes": 15.9}, {"week": 1, "day": 6, "name": "低衝擊全身", "level": "入門", "items": [["W1", 1], ["G-入門", 2], ["B-入門", 1], ["C-入門", 1], ["K3", 1]], "seq": ["W1", "G-入門", "G-入門", "B-入門", "C-入門", "K3"], "minutes": 16.3}, {"week": 2, "day": 1, "name": "全身燃脂", "level": "入門", "items": [["W1", 1], ["A-入門", 2], ["B-入門", 2], ["E-入門", 1], ["K1", 1]], "seq": ["W1", "A-入門", "A-入門", "B-入門", "B-入門", "E-入門", "K1"], "minutes": 19.5}, {"week": 2, "day": 2, "name": "上半身＋背", "level": "入門", "items": [["W2", 1], ["C-入門", 2], ["F-入門", 2], ["K2", 1]], "seq": ["W2", "C-入門", "C-入門", "F-入門", "F-入門", "K2"], "minutes": 16.3}, {"week": 2, "day": 3, "name": "主動恢復", "level": "入門", "items": [["R", 1]], "seq": ["R"], "minutes": 7.2}, {"week": 2, "day": 4, "name": "下半身＋心肺", "level": "入門", "items": [["W1", 1], ["G-入門", 2], ["D-入門", 2], ["H-入門", 2], ["K1", 1]], "seq": ["W1", "G-入門", "G-入門", "D-入門", "D-入門", "H-入門", "H-入門", "K1"], "minutes": 21.5}, {"week": 2, "day": 5, "name": "核心＋心肺", "level": "入門", "items": [["W2", 1], ["A-入門", 1], ["E-入門", 2], ["G-入門", 1], ["K3", 1]], "seq": ["W2", "A-入門", "E-入門", "E-入門", "G-入門", "K3"], "minutes": 16.3}, {"week": 2, "day": 6, "name": "低衝擊全身", "level": "入門", "items": [["W1", 1], ["G-入門", 2], ["H-入門", 1], ["F-入門", 1], ["K3", 1]], "seq": ["W1", "G-入門", "G-入門", "H-入門", "F-入門", "K3"], "minutes": 16.3}, {"week": 3, "day": 1, "name": "全身燃脂", "level": "中等", "items": [["W1", 1], ["A-中等", 2], ["B-中等", 2], ["C-中等", 1], ["K1", 1]], "seq": ["W1", "A-中等", "A-中等", "B-中等", "B-中等", "C-中等", "K1"], "minutes": 21.0}, {"week": 3, "day": 2, "name": "上半身＋核心", "level": "中等", "items": [["W2", 1], ["C-中等", 2], ["E-中等", 2], ["F-中等", 1], ["K2", 1]], "seq": ["W2", "C-中等", "C-中等", "E-中等", "E-中等", "F-中等", "K2"], "minutes": 20.1}, {"week": 3, "day": 3, "name": "主動恢復", "level": "中等", "items": [["R", 1]], "seq": ["R"], "minutes": 7.2}, {"week": 3, "day": 4, "name": "下半身＋心肺", "level": "中等", "items": [["W1", 1], ["I-中等", 1], ["B-中等", 2], ["D-中等", 2], ["K1", 1]], "seq": ["W1", "I-中等", "B-中等", "B-中等", "D-中等", "D-中等", "K1"], "minutes": 20.8}, {"week": 3, "day": 5, "name": "背部＋核心", "level": "中等", "items": [["W2", 1], ["F-中等", 2], ["E-中等", 2], ["G-中等", 1], ["K3", 1]], "seq": ["W2", "F-中等", "F-中等", "E-中等", "E-中等", "G-中等", "K3"], "minutes": 20.1}, {"week": 3, "day": 6, "name": "燃脂循環", "level": "中等", "items": [["W1", 1], ["A-中等", 2], ["H-中等", 2], ["I-中等", 1], ["K3", 1]], "seq": ["W1", "A-中等", "A-中等", "H-中等", "H-中等", "I-中等", "K3"], "minutes": 21.0}, {"week": 4, "day": 1, "name": "全身燃脂", "level": "進階", "items": [["W1", 1], ["A-進階", 2], ["B-進階", 2], ["C-進階", 2], ["K1", 1]], "seq": ["W1", "A-進階", "A-進階", "B-進階", "B-進階", "C-進階", "C-進階", "K1"], "minutes": 25.0}, {"week": 4, "day": 2, "name": "上半身＋核心", "level": "進階", "items": [["W2", 1], ["C-進階", 2], ["E-進階", 2], ["F-進階", 2], ["K2", 1]], "seq": ["W2", "C-進階", "C-進階", "E-進階", "E-進階", "F-進階", "F-進階", "K2"], "minutes": 24.7}, {"week": 4, "day": 3, "name": "主動恢復", "level": "進階", "items": [["R", 1]], "seq": ["R"], "minutes": 7.2}, {"week": 4, "day": 4, "name": "下半身＋心肺", "level": "進階", "items": [["W1", 1], ["I-進階", 2], ["D-進階", 2], ["H-進階", 2], ["K1", 1]], "seq": ["W1", "I-進階", "I-進階", "D-進階", "D-進階", "H-進階", "H-進階", "K1"], "minutes": 25.0}, {"week": 4, "day": 5, "name": "核心＋背", "level": "進階", "items": [["W2", 1], ["E-進階", 2], ["F-進階", 2], ["A-進階", 1], ["K3", 1]], "seq": ["W2", "E-進階", "E-進階", "F-進階", "F-進階", "A-進階", "K3"], "minutes": 21.6}, {"week": 4, "day": 6, "name": "燃脂挑戰", "level": "進階", "items": [["W1", 1], ["I-進階", 2], ["A-進階", 2], ["B-進階", 2], ["K3", 1]], "seq": ["W1", "I-進階", "I-進階", "A-進階", "A-進階", "B-進階", "B-進階", "K3"], "minutes": 24.9}]}, "blocks": {"W1": {"name": "熱身・活力", "cat": "warm", "ex": ["原地踏步", "手臂繞環", "開合步", "半蹲", "站姿抱膝"], "impact": "low"}, "W2": {"name": "熱身・關節", "cat": "warm", "ex": ["原地踏步", "踏步出拳", "左右踏步", "提踵", "貓牛式"], "impact": "low"}, "A": {"name": "心肺爆發", "cat": "main", "ex": ["開合跳", "高抬腿", "登山者"], "impact": "high"}, "B": {"name": "下肢肌力", "cat": "main", "ex": ["深蹲", "後弓箭步", "相撲深蹲"], "impact": "low"}, "C": {"name": "上肢推力", "cat": "main", "ex": ["伏地挺身", "地板三頭撐體", "平板觸肩"], "impact": "low"}, "D": {"name": "臀腿後側", "cat": "main", "ex": ["臀橋", "單腳硬舉", "跪姿後踢"], "impact": "low"}, "E": {"name": "核心穩定", "cat": "main", "ex": ["棒式", "死蟲式", "腳踏車捲腹"], "impact": "low"}, "F": {"name": "背部姿勢", "cat": "main", "ex": ["超人式", "鳥狗式", "游泳式"], "impact": "low"}, "G": {"name": "低衝擊有氧", "cat": "main", "ex": ["快速踏步", "站姿抬膝", "站姿波比"], "impact": "low"}, "H": {"name": "臀側與大腿內側", "cat": "main", "ex": ["側弓箭步", "站姿側抬腿", "站姿後抬腿"], "impact": "low"}, "I": {"name": "心肺進階", "cat": "main", "ex": ["開合深蹲", "踢臀跑", "模擬跳繩"], "impact": "high"}, "K1": {"name": "收操・下半身", "cat": "cool", "ex": ["股四頭肌伸展", "仰躺腿後伸展", "髖屈肌伸展", "蝴蝶式"], "impact": "low"}, "K2": {"name": "收操・上半身", "cat": "cool", "ex": ["胸部伸展", "三頭肌伸展", "手臂交叉伸展", "眼鏡蛇式"], "impact": "low"}, "K3": {"name": "收操・全身放鬆", "cat": "cool", "ex": ["站姿前彎", "側彎伸展", "頸部伸展", "嬰兒式"], "impact": "low"}, "R": {"name": "主動恢復流動", "cat": "flow", "ex": ["貓牛式", "鳥狗式", "臀橋", "下犬式", "嬰兒式", "四字伸展"], "impact": "low"}}};
+const BL=D.blocks,P=D.plan;window.__P=P;const days=P.days,weeks=P.weeks;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const code=t=>t.split('-')[0];
+const cls=t=>{const b=BL[code(t)];return b.impact==='high'?'c-hi':'c-'+b.cat};
+const DN=['週一','週二','週三','週四','週五','週六','週日'];
+const rec=x=>({d:(t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`)(new Date()),m:Math.round(x.minutes)});
+let done={};try{done=JSON.parse(localStorage.getItem('plan4w-done')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('plan4w-done',JSON.stringify(done))}catch(e){};window.__stats&&window.__stats()};
+let sel=null;
+// ramp
+const avg=[1,2,3,4].map(w=>{const d=days.filter(x=>x.week===w&&x.name!=='主動恢復');return d.reduce((a,x)=>a+x.minutes,0)/d.length});
+const mx=Math.max(...avg);
+document.getElementById('ramp').innerHTML=avg.map((a,i)=>`<div style="height:${Math.round(35+65*a/mx)}%"><b class="num">${a.toFixed(0)}</b><span>分鐘／天</span></div>`).join('');
+document.getElementById('rampl').innerHTML=[1,2,3,4].map(w=>`<div><b>第 ${w} 週・${esc(weeks[w].theme)}</b><br>${esc(weeks[w].lv)}強度</div>`).join('');
+function render(){
+  document.getElementById('board').innerHTML=[1,2,3,4].map(w=>{
+    const cells=days.filter(x=>x.week===w).map(x=>{
+      const id=`${x.week}-${x.day}`;
+      const chips=x.items.map(([t,n])=>`<span class="chip ${cls(t)}">${esc(code(t))}${n>1?'×'+n:''}</span>`).join('');
+      return `<button class="day${done[id]?' done':''}${sel===id?' sel':''}" data-id="${id}" aria-pressed="${sel===id}"><span class="tick">${done[id]?'✓':''}</span><span class="dn">${DN[x.day-1]}</span><span class="dt">${esc(x.name)}</span><span class="chips">${chips}</span><span class="min"><b class="num">${x.minutes.toFixed(0)}</b> 分鐘</span></button>`}).join('');
+    return `<div class="wk"><div class="wh"><b>第 ${w} 週</b><span class="lv">${esc(weeks[w].lv)}</span><small>${esc(weeks[w].goal)}</small></div>${cells}<div class="day off">週日休息</div></div>`}).join('');
+  panel();
+}
+function panel(){
+  const el=document.getElementById('panel');
+  const x=sel&&days.find(d=>`${d.week}-${d.day}`===sel);
+  if(!x){el.innerHTML='<h3>點上面任一天，看當天的播放順序</h3><p class="note">完成的天數：'+Object.values(done).filter(Boolean).length+' / 24</p>';return}
+  let k=0;const seq=x.items.flatMap(([t,n])=>Array.from({length:n},(_,i)=>[t,i+1,n]));
+  el.innerHTML=`<h3>第 ${x.week} 週 ${DN[x.day-1]}・${esc(x.name)}</h3><p class="note">${esc(x.level)}強度・共 ${seq.length} 段・約 ${x.minutes.toFixed(0)} 分鐘</p>
+  <div class="row"><button class="btn" id="play">▶ 開始跟練</button><span class="note">影片會照下面順序自動接著播，可全螢幕</span></div>
+  <div class="player" id="player" hidden><video id="vid" controls playsinline preload="metadata"></video><div class="pbar"><button class="btn ghost" id="prev" aria-label="上一段">⏮ 上一段</button><span id="now" class="note"></span><button class="btn ghost" id="next" aria-label="下一段">下一段 ⏭</button></div></div>
+  <ol class="seq">${seq.map(([t,i,n],j)=>{const b=BL[code(t)];return `<li data-j="${j}"><span class="chip ${cls(t)}" style="text-align:center">${esc(code(t))}</span><span><b>${esc(b.name)}</b>${n>1?`・第 ${i} 輪`:''}<br><small class="note">${esc(b.ex.join('、'))}</small></span></li>`}).join('')}</ol>
+  <div class="row"><button class="btn" id="mark">${done[sel]?'取消完成':'做完了，打勾'}</button><button class="btn ghost" id="copy">複製播放順序</button><span class="note" id="msg"></span></div>`;
+  let cur=0;const vid=document.getElementById('vid'),now=document.getElementById('now');
+  const go=j=>{cur=j;const [t,i,n]=seq[j];vid.src='v/'+encodeURIComponent(t)+'.mp4';vid.play().catch(()=>{});
+    now.textContent=`第 ${j+1} / ${seq.length} 段・${BL[code(t)].name}${n>1?'・第 '+i+' 輪':''}`;
+    el.querySelectorAll('ol.seq li').forEach(li=>li.classList.toggle('on',+li.dataset.j===j));
+    document.getElementById('prev').disabled=j===0;document.getElementById('next').disabled=j===seq.length-1};
+  document.getElementById('play').onclick=()=>{document.getElementById('player').hidden=false;go(0);document.getElementById('player').scrollIntoView({behavior:'smooth',block:'center'})};
+  document.getElementById('prev').onclick=()=>cur>0&&go(cur-1);
+  document.getElementById('next').onclick=()=>cur<seq.length-1&&go(cur+1);
+  vid.onended=()=>{if(cur<seq.length-1)go(cur+1);else{now.textContent='今天全部完成，辛苦了！';if(!done[sel]){done[sel]=rec(x);save();el.querySelector('#mark').textContent='取消完成';document.querySelector(`.day[data-id="${sel}"]`)?.classList.add('done')}}};
+  el.querySelectorAll('ol.seq li').forEach(li=>li.onclick=()=>{document.getElementById('player').hidden=false;go(+li.dataset.j)});
+  document.getElementById('mark').onclick=()=>{done[sel]=done[sel]?false:rec(x);save();render()};
+  document.getElementById('copy').onclick=()=>{const t=seq.map(([t])=>t+'.mp4').join('\n');navigator.clipboard.writeText(t).then(()=>{document.getElementById('msg').textContent='已複製'},()=>{document.getElementById('msg').textContent='無法複製，請手動選取'})};
+}
+document.getElementById('board').addEventListener('click',e=>{const b=e.target.closest('.day[data-id]');if(!b)return;sel=b.dataset.id;render();document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'start'});void({behavior:'smooth',block:'nearest'})});
+document.getElementById('mods').innerHTML=Object.entries(BL).map(([k,b])=>`<div class="mod"><span class="chip ${b.impact==='high'?'c-hi':'c-'+b.cat}">${esc(k)}</span><div><b>${esc(b.name)}</b><small>${esc(b.ex.join('、'))}</small><small>${b.cat==='main'?'入門・中等・進階':b.cat==='warm'?'熱身・通用':b.cat==='flow'?'恢復日・通用':'收操・通用'}</small></div></div>`).join('');
+const t=days.find(d=>!done[`${d.week}-${d.day}`]);sel=t?`${t.week}-${t.day}`:null;
+render();
+}
+</script><script>{
+const KEY='plan4w-done';
+const P=window.__P;const days=P.days;
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function stats(){
+  const done=load(),recs=Object.entries(done).filter(([k,v])=>v);
+  const mins=recs.reduce((a,[k,v])=>a+(v.m||(days.find(d=>`${d.week}-${d.day}`===k)||{}).minutes||0),0);
+  const byDay={};recs.forEach(([k,v])=>{if(v.d){byDay[v.d]=(byDay[v.d]||0)+(v.m||0)}});
+  let streak=0;const t=new Date();if(!byDay[ymd(t)])t.setDate(t.getDate()-1);
+  while(byDay[ymd(t)]){streak++;t.setDate(t.getDate()-1)}
+  const next=days.find(d=>!done[`${d.week}-${d.day}`]);const wk=next?next.week:4;
+  const wdone=days.filter(d=>d.week===wk&&done[`${d.week}-${d.day}`]).length;
+  document.getElementById('stats').innerHTML=[
+    [recs.length+'<small style="font-size:18px"> / 24</small>','完成天數'],[Math.round(mins),'累積分鐘'],[streak,'連續天數'],[`${wdone}<small style="font-size:18px"> / 6</small>`,`第 ${wk} 週完成`]
+  ].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><span>${b}</span></div>`).join('');
+  const arr=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[d,byDay[ymd(d)]||0]});
+  const mx=Math.max(20,...arr.map(a=>a[1]));
+  document.getElementById('wkbar').classList.toggle('empty',!arr.some(a=>a[1]));document.getElementById('wkbar').innerHTML=arr.map(([d,m],i)=>`<div class="${i===6?'today':''}"><span class="num">${m?Math.round(m):''}</span><i style="height:${Math.round(70*m/mx)}%"></i>${i===6?'今天':'日一二三四五六'[d.getDay()]}</div>`).join('');
+}
+window.__stats=stats;stats();
+// 安裝提示
+const inst=document.getElementById('install');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let deferred=null;
+if(!standalone){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios){inst.innerHTML='<b>加到主畫面，當 App 用：</b>用 Safari 開這頁 → 點下方「分享」按鈕 → 選「加入主畫面」。';inst.classList.add('show')}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.innerHTML='<b>把燃脂跟練裝到手機主畫面</b>　<button class="btn" id="inbtn">安裝 App</button>';inst.classList.add('show');
+    document.getElementById('inbtn').onclick=async()=>{deferred.prompt();await deferred.userChoice;inst.classList.remove('show')}});
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+// 提醒
+const rt=document.getElementById('rtime'),rmsg=document.getElementById('rmsg');
+rt.value=localStorage.getItem('plan4w-rtime')||'19:30';
+rt.onchange=()=>localStorage.setItem('plan4w-rtime',rt.value);
+document.getElementById('ics').onclick=()=>{
+  const [h,m]=rt.value.split(':');const d=new Date();const ds=ymd(d).replace(/-/g,'');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//workout//plan//ZH','BEGIN:VEVENT',`UID:plan4w-${Date.now()}@workout`,`DTSTAMP:${ds}T000000Z`,`DTSTART:${ds}T${h}${m}00`,'DURATION:PT20M','RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA','SUMMARY:居家燃脂跟練時間','DESCRIPTION:打開「燃脂跟練」App，今天也動一動！','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:該運動囉！','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='燃脂跟練提醒.ics';a.click();
+  rmsg.textContent='已產生行事曆檔：打開它並按「加入」，週一到週六 '+rt.value+' 會提醒你（週日休息）。';
+};
+document.getElementById('notif').onclick=async()=>{
+  if(!('Notification'in window)){rmsg.textContent='這個瀏覽器不支援通知，請用「加到行事曆」。iPhone 需要先把 App 加到主畫面才能開通知。';return}
+  const p=await Notification.requestPermission();
+  localStorage.setItem('plan4w-notif',p==='granted'?'1':'');
+  rmsg.textContent=p==='granted'?'通知已開啟：App 開著時，時間到會提醒你。':'沒有取得通知權限，可以改用「加到行事曆」。';
+};
+setInterval(async()=>{
+  if(!localStorage.getItem('plan4w-notif')||Notification.permission!=='granted')return;
+  const now=new Date(),today=ymd(now);if(localStorage.getItem('plan4w-notified')===today||now.getDay()===0)return;
+  const [h,m]=rt.value.split(':').map(Number);if(now.getHours()*60+now.getMinutes()<h*60+m)return;
+  const done=load();if(Object.values(done).some(v=>v&&v.d===today))return;
+  localStorage.setItem('plan4w-notified',today);
+  const r=await navigator.serviceWorker?.getRegistration();
+  (r?r.showNotification.bind(r):(t,o)=>new Notification(t,o))('該運動囉！',{body:'今天的居家燃脂跟練還沒做，點我開始。',icon:'icons/192.png'});
+},30000);
+// 離線下載
+const dl=document.getElementById('dl'),dlmsg=document.getElementById('dlmsg'),bar=document.getElementById('dlbar');
+const tags=[...new Set(days.flatMap(d=>d.seq))];
+async function cachedCount(){if(!('caches'in window))return 0;const c=await caches.open('videos-v1');let n=0;for(const t of tags)if(await c.match(new URL('v/'+t+'.mp4',location.href).pathname))n++;return n}
+cachedCount().then(n=>{bar.style.width=100*n/tags.length+'%';if(n===tags.length){dlmsg.textContent='已全部存好，可離線使用';dl.textContent='重新下載'}else if(n)dlmsg.textContent=`已存 ${n} / ${tags.length} 段`});
+dl.onclick=async()=>{
+  if(!('caches'in window)){dlmsg.textContent='這個瀏覽器不支援離線儲存';return}
+  dl.disabled=true;const c=await caches.open('videos-v1');let n=0;
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  for(const t of tags){const p=new URL('v/'+t+'.mp4',location.href).pathname;
+    if(!(await c.match(p))){const r=await fetch(p,{cache:'no-store'});if(!r.ok){dlmsg.textContent='下載失敗，請確認網路後再試';dl.disabled=false;return}await c.put(p,r)}
+    n++;bar.style.width=100*n/tags.length+'%';dlmsg.textContent=`${n} / ${tags.length}`}
+  dlmsg.textContent='已全部存好，可離線使用';dl.disabled=false;dl.textContent='重新下載';
+};
+}
+</script></body></html>
