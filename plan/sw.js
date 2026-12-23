@@ -1,4 +1,4 @@
-const SHELL='shell-v1',VID='videos-v1';
+const SHELL='shell-v2',VID='videos-v2';
 const FILES=['./','./index.html','./manifest.webmanifest','./icons/192.png','./icons/512.png','./icons/180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==VID).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

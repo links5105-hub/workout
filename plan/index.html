@@ -242,11 +242,11 @@ setInterval(async()=>{
 // 離線下載
 const dl=document.getElementById('dl'),dlmsg=document.getElementById('dlmsg'),bar=document.getElementById('dlbar');
 const tags=[...new Set(days.flatMap(d=>d.seq))];
-async function cachedCount(){if(!('caches'in window))return 0;const c=await caches.open('videos-v1');let n=0;for(const t of tags)if(await c.match(new URL('v/'+t+'.mp4',location.href).pathname))n++;return n}
+async function cachedCount(){if(!('caches'in window))return 0;const c=await caches.open('videos-v2');let n=0;for(const t of tags)if(await c.match(new URL('v/'+t+'.mp4',location.href).pathname))n++;return n}
 cachedCount().then(n=>{bar.style.width=100*n/tags.length+'%';if(n===tags.length){dlmsg.textContent='已全部存好，可離線使用';dl.textContent='重新下載'}else if(n)dlmsg.textContent=`已存 ${n} / ${tags.length} 段`});
 dl.onclick=async()=>{
   if(!('caches'in window)){dlmsg.textContent='這個瀏覽器不支援離線儲存';return}
-  dl.disabled=true;const c=await caches.open('videos-v1');let n=0;
+  dl.disabled=true;const c=await caches.open('videos-v2');let n=0;
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   for(const t of tags){const p=new URL('v/'+t+'.mp4',location.href).pathname;
     if(!(await c.match(p))){const r=await fetch(p,{cache:'no-store'});if(!r.ok){dlmsg.textContent='下載失敗，請確認網路後再試';dl.disabled=false;return}await c.put(p,r)}
